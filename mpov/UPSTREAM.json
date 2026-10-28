@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/rosehahah/the-machine",
+  "commit": "a862e2d9166a579511ccd340007b51fbc76af9e5",
+  "license": "MIT",
+  "files": {
+    "web/vendor/hud.js": "web/hud.js",
+    "web/vendor/fx.js": "web/fx.js",
+    "web/vendor/LICENSE": "LICENSE"
+  },
+  "scope": "Unmodified display modules only. Recognition, capture and tracking are implemented locally."
+}

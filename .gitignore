@@ -10,3 +10,4 @@ dist/
 known_faces/*
 !known_faces/.gitkeep
 .venv/
+mpov/runtime/

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>The Machine · Camera</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main id="feed" aria-label="Machine camera feed">
+    <canvas id="picture"></canvas>
+    <canvas id="overlay" aria-label="Tracked subjects"></canvas>
+    <p id="message" role="status">INITIALIZING…</p>
+    <nav aria-label="Camera controls">
+      <button id="grade" type="button" aria-pressed="true">Film effect</button>
+      <button id="fullscreen" type="button">Full screen</button>
+      <button id="stop" type="button">Stop</button>
+    </nav>
+    <p id="hint">X · Film effect &nbsp; F · Full screen &nbsp; Q · Stop</p>
+  </main>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
