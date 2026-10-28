@@ -15,7 +15,8 @@ uv run --extra mpov python CameraView/mpov_view.py
 `uv run --extra mpov python setup_mpov.py --arcface`.
 
 The approved daily default opens a native Qt/OpenGL window, with no browser or local HTTP
-video transport. X toggles the film effect, F toggles fullscreen, H shows video
+video transport. The window stays on top by default, including after returning
+from fullscreen. X toggles the film effect, F toggles fullscreen, H shows video
 FPS/inference Hz/frame age, and Q, Escape or the window close button releases
 the camera and stops both workers. No video is recorded. A screenshot is only
 saved when explicitly requested with `--screenshot`.

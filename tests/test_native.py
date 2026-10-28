@@ -97,6 +97,12 @@ class NativeWindowTests(unittest.TestCase):
         window.resize(640, 480)
         window.show()
         QTest.qWait(100)
+        if sys.platform == "win32":
+            import ctypes
+            get_style = ctypes.windll.user32.GetWindowLongW
+            get_style.argtypes = [ctypes.c_void_p, ctypes.c_int]
+            get_style.restype = ctypes.c_long
+            self.assertTrue(get_style(int(window.winId()), -20) & 0x8)
         QTest.keyClick(window, Qt.Key.Key_X)
         self.assertFalse(window.effect)
         QTest.keyClick(window, Qt.Key.Key_H)
@@ -105,6 +111,9 @@ class NativeWindowTests(unittest.TestCase):
         self.assertTrue(window.isFullScreen())
         QTest.keyClick(window, Qt.Key.Key_F)
         self.assertFalse(window.isFullScreen())
+        QTest.qWait(30)
+        if sys.platform == "win32":
+            self.assertTrue(get_style(int(window.winId()), -20) & 0x8)
         QTest.keyClick(window, Qt.Key.Key_Q)
         self.assertFalse(window.isVisible())
         self.assertTrue(pipeline.stop.is_set())
