@@ -14,7 +14,7 @@ def _on_admin():
 if __name__ == "__main__":
     duration = float(sys.argv[1]) if len(sys.argv) > 1 else 5.0
 
-    if os.environ.get("POI_CAMERA_VIEW", "legacy") == "mpov":
+    if os.environ.get("POI_CAMERA_VIEW", "mpov") == "mpov":
         from mpov_view import run
         result = run(duration=duration, on_admin=_on_admin)
     else:

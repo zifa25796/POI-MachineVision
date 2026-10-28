@@ -4,7 +4,7 @@ import runpy
 import sys
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import cv2
 import numpy as np
@@ -82,15 +82,20 @@ class IdentityTests(unittest.TestCase):
 class RunnerProtocolTests(unittest.TestCase):
     def test_both_backends_preserve_stdout_protocol(self):
         runner = str(Path(__file__).resolve().parents[1] / "hud_scan_runner.py")
-        for backend in ("legacy", "mpov"):
+        for backend in (None, "legacy", "mpov"):
             with self.subTest(backend=backend):
                 def scan(**kwargs):
                     kwargs["on_admin"]()
                     return True
-                modules = {"machine_vision": types.SimpleNamespace(run_hud_scan=scan), "mpov_view": types.SimpleNamespace(run=scan)}
-                with patch.dict(sys.modules, modules), patch.dict(os.environ, {"POI_CAMERA_VIEW": backend}), patch.object(sys, "argv", [runner, "0.1"]), patch("builtins.print") as output:
+                legacy = Mock(side_effect=scan)
+                native = Mock(side_effect=scan)
+                modules = {"machine_vision": types.SimpleNamespace(run_hud_scan=legacy), "mpov_view": types.SimpleNamespace(run=native)}
+                environment = {"POI_CAMERA_VIEW": backend} if backend else {}
+                with patch.dict(sys.modules, modules), patch.dict(os.environ, environment, clear=True), patch.object(sys, "argv", [runner, "0.1"]), patch("builtins.print") as output:
                     runpy.run_path(runner, run_name="__main__")
                 self.assertEqual([call.args[0] for call in output.call_args_list], ["ADMIN_FIRST", "ADMIN"])
+                self.assertEqual(native.call_count, int(backend != "legacy"))
+                self.assertEqual(legacy.call_count, int(backend == "legacy"))
 
 
 if __name__ == "__main__":

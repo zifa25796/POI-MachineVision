@@ -14,7 +14,7 @@ uv run --extra mpov python CameraView/mpov_view.py
 `uv sync --python 3.10 --extra mpov` inside CameraView, followed by
 `uv run --extra mpov python setup_mpov.py --arcface`.
 
-The default opens a native Qt/OpenGL window, with no browser or local HTTP
+The approved daily default opens a native Qt/OpenGL window, with no browser or local HTTP
 video transport. X toggles the film effect, F toggles fullscreen, H shows video
 FPS/inference Hz/frame age, and Q, Escape or the window close button releases
 the camera and stops both workers. No video is recorded. A screenshot is only
@@ -99,12 +99,13 @@ or external identity lookup.
 
 ## Daily and rollback
 
-Legacy `machine_vision.py` and `run.bat` remain the default. To opt Daily into
-the new display for the current PowerShell session:
+`run.bat`, `run_mpov.bat` and Daily's runner now use the native viewer by
+default. Native dependencies are normal project dependencies, so plain
+`uv sync` and `uv run` preserve the runtime. The old `--extra mpov` spelling
+remains compatible. No environment override is required:
 
 ```powershell
-$env:POI_CAMERA_VIEW = 'mpov'
-uv run --extra mpov python Daily/app.py
+uv run python Daily/app.py
 ```
 
 Use one camera consumer at a time. Stop a standalone live viewer before asking
@@ -112,7 +113,7 @@ Daily to scan. `hud_scan_runner.py` keeps its `ADMIN_FIRST`, then `ADMIN` or
 `NONE` stdout protocol. A model or capture failure raises an error rather than
 returning a successful identity result.
 
-To return to legacy for a new Daily process:
+To select legacy for a Daily process:
 
 ```powershell
 $env:POI_CAMERA_VIEW = 'legacy'
@@ -124,6 +125,7 @@ POI's complete pre-change backup and restore evidence are documented in
 to discard unrelated Daily work. The full backup includes its uncommitted files.
 The web-prototype checkpoint before this native conversion is also documented
 in `docs/MPOV_NATIVE_VALIDATION.md`.
+The user-approved default rollout is recorded in `docs/CAMERA_ROLLOUT.md`.
 
 ## Validation
 
