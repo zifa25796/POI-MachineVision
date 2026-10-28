@@ -48,7 +48,7 @@ class IdentityTests(unittest.TestCase):
         body = np.array([[50, 30, 250, 450]], np.float32)
         face = np.array([[105, 55, 80, 90, 120, 80, 165, 80, 145, 100, 125, 120, 160, 120, 0.99]], np.float32)
         tracks = []
-        for moment in (10, 10.3, 10.6, 10.9):
+        for moment in (10, 10.3, 10.6):
             tracks = tracker.update(image, body, np.array([0.99]), face, now=moment)
         self.assertTrue(tracks[0]["verified"])
         tracks = tracker.update(image, body, np.array([0.99]), np.empty((0, 15), np.float32), now=11.1)

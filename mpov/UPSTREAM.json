@@ -7,5 +7,10 @@
     "web/vendor/fx.js": "web/fx.js",
     "web/vendor/LICENSE": "LICENSE"
   },
-  "scope": "Unmodified display modules only. Recognition, capture and tracking are implemented locally."
+  "native_port": {
+    "shaders/film.vert": "web/fx.js vertex shader, desktop GLSL 1.20",
+    "shaders/film.frag": "web/fx.js fragment shader, desktop GLSL 1.20",
+    "native.py": "Qt painter adaptation of web/hud.js geometry and colors"
+  },
+  "scope": "Display source and native display adaptations under the included MIT license. Recognition, capture and tracking are implemented locally."
 }

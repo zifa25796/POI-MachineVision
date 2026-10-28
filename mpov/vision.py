@@ -1,6 +1,7 @@
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
+import os
 import time
 
 import cv2
@@ -11,6 +12,31 @@ import supervision as sv
 
 MODELS = Path(__file__).resolve().parent / "runtime" / "models"
 ARCFACE_POINTS = np.array([[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366], [41.5493, 92.3655], [70.7299, 92.2041]], np.float32)
+_DLL_DIRECTORIES = []
+
+
+def inference_session(path, device):
+    if device not in ("auto", "cuda", "cpu"):
+        raise ValueError(f"Unknown device: {device}")
+    use_cuda = device != "cpu" and "CUDAExecutionProvider" in ort.get_available_providers()
+    if device == "cuda" and not use_cuda:
+        raise RuntimeError("CUDA provider unavailable; run uv sync --extra mpov")
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = 2
+    providers = ["CPUExecutionProvider"]
+    if use_cuda:
+        if os.name == "nt" and not _DLL_DIRECTORIES:
+            folders = list((Path(ort.__file__).resolve().parent.parent / "nvidia").glob("*/bin"))
+            _DLL_DIRECTORIES.extend(os.add_dll_directory(str(folder)) for folder in folders)
+            # cuDNN loads extra engines lazily through the process DLL search path.
+            os.environ["PATH"] = os.pathsep.join(map(str, folders)) + os.pathsep + os.environ.get("PATH", "")
+        ort.preload_dlls(directory="")
+        providers.insert(0, ("CUDAExecutionProvider", {"cudnn_conv_algo_search": "HEURISTIC", "arena_extend_strategy": "kSameAsRequested"}))
+    session = ort.InferenceSession(str(path), options, providers=providers)
+    session.disable_fallback()
+    if device == "cuda" and "CUDAExecutionProvider" not in session.get_providers():
+        raise RuntimeError("CUDA initialization failed; CPU fallback is disabled for --device cuda")
+    return session
 
 
 def align_face(image, landmarks):
@@ -34,19 +60,18 @@ def align_face(image, landmarks):
 
 
 class FaceEngine:
-    def __init__(self, engine="arcface", threshold=None):
+    def __init__(self, engine="arcface", threshold=None, device="auto"):
         self.name = engine
         self.threshold = threshold if threshold is not None else (0.5 if engine == "arcface" else 0.4)
         self.detector = cv2.FaceDetectorYN.create(str(MODELS / "face_detection_yunet_2023mar.onnx"), "", (640, 640), 0.8, 0.3, 100)
         if engine == "arcface":
-            options = ort.SessionOptions()
-            options.intra_op_num_threads = 4
-            self.recognizer = ort.InferenceSession(str(MODELS / "w600k_r50.onnx"), options, providers=["CPUExecutionProvider"])
+            self.recognizer = inference_session(MODELS / "w600k_r50.onnx", device)
             self.input_name = self.recognizer.get_inputs()[0].name
         else:
             self.recognizer = cv2.FaceRecognizerSF.create(str(MODELS / "face_recognition_sface_2021dec.onnx"), "")
         self.gallery = None
         self.enrollment = {"accepted": 0, "rejected": 0}
+        self.embedding_calls = 0
 
     def detect(self, image):
         height, width = image.shape[:2]
@@ -60,6 +85,7 @@ class FaceEngine:
         return faces
 
     def embed(self, image, face):
+        self.embedding_calls += 1
         if self.name == "arcface":
             aligned = align_face(image, face[4:14])
             blob = cv2.dnn.blobFromImage(aligned, 1 / 127.5, (112, 112), (127.5, 127.5, 127.5), swapRB=True)
@@ -91,10 +117,8 @@ class FaceEngine:
 
 
 class PersonDetector:
-    def __init__(self):
-        options = ort.SessionOptions()
-        options.intra_op_num_threads = 4
-        self.session = ort.InferenceSession(str(MODELS / "object_detection_yolox_2022nov.onnx"), options, providers=["CPUExecutionProvider"])
+    def __init__(self, device="auto"):
+        self.session = inference_session(MODELS / "object_detection_yolox_2022nov.onnx", device)
         self.input_name = self.session.get_inputs()[0].name
         grids, strides = [], []
         for stride in (8, 16, 32):
@@ -204,7 +228,8 @@ class Tracker:
             track.box = track.box * 0.25 + target * 0.75
             track.last_seen = now
             track.face_visible = face is not None
-            if face is not None and min(face[2:4]) >= 48 and now - track.checked_at >= 0.2:
+            interval = 0.5 if track.evidence.admin else 0.2
+            if face is not None and min(face[2:4]) >= 48 and now - track.checked_at >= interval:
                 matched, score = self.faces.match(self.faces.embed(image, face))
                 track.evidence.observe(matched, score, now)
                 track.checked_at = now

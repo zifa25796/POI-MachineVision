@@ -2,14 +2,13 @@ import argparse
 from pathlib import Path
 import threading
 import time
-import webbrowser
-
-import uvicorn
-
-from mpov.app import Feed, create_app
-
-
-def run(source="0", engine="arcface", demo=False, port=8766, headless=False, duration=None, on_admin=None, report=None, mirror=True, threshold=None):
+def run(source="0", engine="arcface", demo=False, port=8766, headless=False, duration=None, on_admin=None, report=None, mirror=True, threshold=None, web=False, device="auto", inference_hz=15, screenshot=None, camera_mode="smooth"):
+    if not web:
+        from mpov.native import run_native
+        return run_native(source, engine, demo, headless, duration, on_admin, report, mirror, threshold, device, inference_hz, screenshot, camera_mode)
+    import webbrowser
+    import uvicorn
+    from mpov.app import Feed, create_app
     feed = Feed(source, engine, demo, mirror, threshold, duration, on_admin, report)
     server = uvicorn.Server(uvicorn.Config(create_app(feed), host="127.0.0.1", port=port, log_level="warning", access_log=False))
 
@@ -42,9 +41,18 @@ if __name__ == "__main__":
     parser.add_argument("--report", type=Path)
     parser.add_argument("--no-mirror", action="store_true")
     parser.add_argument("--threshold", type=float)
+    parser.add_argument("--web", action="store_true", help="Use the previous browser prototype")
+    parser.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto")
+    parser.add_argument("--inference-hz", type=int, default=15)
+    parser.add_argument("--screenshot", type=Path, help="Save a native preview only when explicitly requested")
+    parser.add_argument("--camera-mode", choices=("smooth", "detail"), default="smooth", help="640x480 for smooth capture, or 1280x720 for detail")
     args = parser.parse_args()
     if args.duration is not None and args.duration <= 0:
         parser.error("--duration must be positive")
     if args.headless and args.duration is None:
         parser.error("--headless requires --duration")
-    run(args.source, args.engine, args.demo, args.port, args.headless, args.duration, report=args.report, mirror=not args.no_mirror, threshold=args.threshold)
+    if not 1 <= args.inference_hz <= 60:
+        parser.error("--inference-hz must be between 1 and 60")
+    if args.web and (args.device != "auto" or args.screenshot):
+        parser.error("--device and --screenshot apply to the native viewer")
+    run(args.source, args.engine, args.demo, args.port, args.headless, args.duration, report=args.report, mirror=not args.no_mirror, threshold=args.threshold, web=args.web, device=args.device, inference_hz=args.inference_hz, screenshot=args.screenshot, camera_mode=args.camera_mode)
