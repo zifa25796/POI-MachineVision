@@ -81,7 +81,6 @@ class CameraWindow(QOpenGLWidget):
         super().__init__()
         self.pipeline = pipeline
         self.setWindowTitle("THE MACHINE")
-        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.effect = True
         self.show_metrics = False

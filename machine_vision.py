@@ -551,7 +551,6 @@ def run_hud_scan(duration_seconds: float = 5.0,
 
     cv2.namedWindow("THE MACHINE", cv2.WINDOW_NORMAL)
     cv2.resizeWindow("THE MACHINE", WINDOW_WIDTH, WINDOW_HEIGHT)
-    cv2.setWindowProperty("THE MACHINE", cv2.WND_PROP_TOPMOST, 1)
     cv2.waitKey(1)  # ensure window is rendered
 
     # Show camera feed while loading faces (avoids blank-window delay)
@@ -678,7 +677,6 @@ def main():
 
     cv2.namedWindow("THE MACHINE", cv2.WINDOW_NORMAL)
     cv2.resizeWindow("THE MACHINE", WINDOW_WIDTH, WINDOW_HEIGHT)
-    cv2.setWindowProperty("THE MACHINE", cv2.WND_PROP_TOPMOST, 1)
 
     frame_no = 0
     fps_clock = time.time()
